@@ -4,23 +4,22 @@ server:
 spring:
   application:
     name: TaskFlow API
-  # Configuración de Base de Datos H2 en memoria
+  # Conexión a Base de Datos Relacional MySQL
   datasource:
-    url: jdbc:h2:mem:taskflowdb
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
-  # Consola interactiva H2 Database
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
-  # Configuración de JPA y Hibernate
+    url: jdbc:mysql://localhost:3306/taskflowdb?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: root
+    password: WickedGame07*
+  sql:
+    init:
+      mode: always
+  # Configuración JPA para MySQL
   jpa:
-    database-platform: org.hibernate.dialect.H2Dialect
+    database-platform: org.hibernate.dialect.MySQLDialect
     hibernate:
       ddl-auto: update
     show-sql: true
+    open-in-view: false
     defer-datasource-initialization: true
     properties:
       hibernate:
@@ -28,7 +27,7 @@ spring:
 
 # Propiedades personalizadas para el proyecto integrador
 taskflow:
-  environment: Desarrollo Local
+  environment: Desarrollo Local (MySQL)
   max-tasks: 100
   stats:
     enabled: true
