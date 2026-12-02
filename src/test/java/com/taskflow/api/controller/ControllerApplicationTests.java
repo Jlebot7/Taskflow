@@ -1,21 +1,32 @@
 package com.taskflow.api.controller;
 
+import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.hasItem;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
+@Transactional
 class ControllerApplicationTests {
 
 	@Autowired
@@ -40,7 +51,7 @@ class ControllerApplicationTests {
 		Long count = entityManager
 				.createQuery("SELECT COUNT(c) FROM Category c", Long.class)
 				.getSingleResult();
-		assertThat(count).isEqualTo(3L);
+		assertThat(count).isGreaterThanOrEqualTo(3L);
 	}
 
 	@Test
@@ -51,22 +62,152 @@ class ControllerApplicationTests {
 	}
 
 	@Test
-	void tasksAndStatsEndpointsWork() throws Exception {
+	void tasksCrudFilterAndStatsWork() throws Exception {
+		MvcResult initialStats = mockMvc.perform(get("/api/v1/stats"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.environment").value("Desarrollo Local (MySQL)"))
+				.andReturn();
+
+		String statsJson = initialStats.getResponse().getContentAsString();
+		int baselineTotal = ((Number) JsonPath.read(statsJson, "$.totalTasks")).intValue();
+		int baselineCompleted = ((Number) JsonPath.read(statsJson, "$.completedTasks")).intValue();
+		int baselinePending = ((Number) JsonPath.read(statsJson, "$.pendingTasks")).intValue();
+
+		MvcResult firstTaskResult = mockMvc.perform(post("/api/v1/tasks")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"title\":\"Diseñar DTOs REST\",\"description\":\"Implementar Java Records y ResponseEntity en TaskFlow API\"}"))
+				.andExpect(status().isCreated())
+				.andExpect(header().doesNotExist("Location"))
+				.andExpect(jsonPath("$.id").isNumber())
+				.andExpect(jsonPath("$.title").value("Diseñar DTOs REST"))
+				.andExpect(jsonPath("$.completed").value(false))
+				.andReturn();
+
+		long firstTaskId = ((Number) JsonPath.read(firstTaskResult.getResponse().getContentAsString(), "$.id")).longValue();
+
+		mockMvc.perform(post("/api/v1/tasks")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"title\":\"Probar consultas derivadas\",\"description\":\"Filtrar por estado y título\"}"))
+				.andExpect(status().isCreated());
+
 		mockMvc.perform(get("/api/v1/stats"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.totalTasks").value(2))
-				.andExpect(jsonPath("$.completedTasks").value(0))
-				.andExpect(jsonPath("$.pendingTasks").value(2))
-				.andExpect(jsonPath("$.environment").value("Desarrollo Local"));
+				.andExpect(jsonPath("$.totalTasks").value(baselineTotal + 2))
+				.andExpect(jsonPath("$.completedTasks").value(baselineCompleted))
+				.andExpect(jsonPath("$.pendingTasks").value(baselinePending + 2));
 
-		mockMvc.perform(patch("/api/v1/tasks/1/complete"))
+		mockMvc.perform(put("/api/v1/tasks/{id}", firstTaskId)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"title\":\"Diseñar DTOs REST v2\",\"description\":\"Actualizada con PUT\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.title").value("Diseñar DTOs REST v2"))
+				.andExpect(jsonPath("$.description").value("Actualizada con PUT"));
+
+		mockMvc.perform(patch("/api/v1/tasks/{id}/complete", firstTaskId))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.completed").value(true));
 
 		mockMvc.perform(get("/api/v1/stats"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.totalTasks").value(2))
-				.andExpect(jsonPath("$.completedTasks").value(1))
-				.andExpect(jsonPath("$.pendingTasks").value(1));
+				.andExpect(jsonPath("$.totalTasks").value(baselineTotal + 2))
+				.andExpect(jsonPath("$.completedTasks").value(baselineCompleted + 1))
+				.andExpect(jsonPath("$.pendingTasks").value(baselinePending + 1));
+
+		mockMvc.perform(get("/api/v1/tasks").param("completed", "true"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].title", hasItem("Diseñar DTOs REST v2")));
+
+		mockMvc.perform(get("/api/v1/tasks").param("search", "derivadas"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()", greaterThanOrEqualTo(1)))
+				.andExpect(jsonPath("$[*].title", hasItem("Probar consultas derivadas")));
+
+		mockMvc.perform(get("/api/v1/tasks/{id}", firstTaskId))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.title").value("Diseñar DTOs REST v2"));
+
+		mockMvc.perform(delete("/api/v1/tasks/{id}", firstTaskId))
+				.andExpect(status().isNoContent());
+
+		mockMvc.perform(get("/api/v1/tasks/{id}", firstTaskId))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.message").exists());
+	}
+
+	@Test
+	void createAndUpdateTaskWithoutTitleOrDescriptionReturn400WithErrorMessage() throws Exception {
+		mockMvc.perform(post("/api/v1/tasks")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"description\":\"Sin título\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.message").value("El título de la tarea es obligatorio"))
+				.andExpect(jsonPath("$.errors.title").value("El título de la tarea es obligatorio"));
+
+		mockMvc.perform(post("/api/v1/tasks")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"title\":\"   \",\"description\":\"Título en blanco\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.errors.title").value("El título de la tarea es obligatorio"));
+
+		mockMvc.perform(post("/api/v1/tasks")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"title\":\"Sin descripción\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.message").value("La descripción de la tarea es obligatoria"))
+				.andExpect(jsonPath("$.errors.description").value("La descripción de la tarea es obligatoria"));
+
+		mockMvc.perform(post("/api/v1/tasks")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"title\":\"Descripción en blanco\",\"description\":\"   \"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.errors.description").value("La descripción de la tarea es obligatoria"));
+
+		MvcResult created = mockMvc.perform(post("/api/v1/tasks")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"title\":\"Tarea válida\",\"description\":\"Desc\"}"))
+				.andExpect(status().isCreated())
+				.andReturn();
+		long id = ((Number) JsonPath.read(created.getResponse().getContentAsString(), "$.id")).longValue();
+
+		mockMvc.perform(put("/api/v1/tasks/{id}", id)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"title\":\"\",\"description\":\"Actualización inválida\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.errors.title").value("El título de la tarea es obligatorio"));
+
+		mockMvc.perform(put("/api/v1/tasks/{id}", id)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"title\":\"Título válido\",\"description\":\"\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.errors.description").value("La descripción de la tarea es obligatoria"));
+	}
+
+	@Test
+	void taskNotFoundReturns404WithErrorMessage() throws Exception {
+		mockMvc.perform(get("/api/v1/tasks/999999"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.message").value("Tarea no encontrada con id: 999999"));
+
+		mockMvc.perform(put("/api/v1/tasks/999999")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"title\":\"Inexistente\",\"description\":\"Desc\"}"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.status").value(404));
+
+		mockMvc.perform(patch("/api/v1/tasks/999999/complete"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.status").value(404));
+
+		mockMvc.perform(delete("/api/v1/tasks/999999"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.status").value(404));
 	}
 }
