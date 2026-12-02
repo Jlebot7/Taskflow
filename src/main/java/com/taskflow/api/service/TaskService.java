@@ -1,48 +1,98 @@
 package com.taskflow.api.service;
 
+import com.taskflow.api.dto.TaskRequestDTO;
+import com.taskflow.api.dto.TaskResponseDTO;
 import com.taskflow.api.model.Task;
-import org.springframework.beans.factory.annotation.Value;
+import com.taskflow.api.repository.TaskRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.Optional;
 
 @Service
 public class TaskService {
 
-    private final List<Task> tasks = new ArrayList<>();
-    private final AtomicLong counter = new AtomicLong();
-    private final int maxTasks;
+    private final TaskRepository taskRepository;
 
-    public TaskService(@Value("${taskflow.max-tasks:50}") int maxTasks) {
-        this.maxTasks = maxTasks;
-        createTask("Configurar Spring Boot", "Inicializar Estructura de TaskFlow API");
-        createTask("Estudiar IoC y Beans", "Comprender Inyección de Dependencias");
+    public TaskService(TaskRepository taskRepository) {
+        this.taskRepository = taskRepository;
     }
 
-    public List<Task> getAllTasks() {
-        return tasks;
-    }
-
-    public Task createTask(String title, String description) {
-        if (tasks.size() >= maxTasks) {
-            throw new IllegalStateException("Lista de tareas llena");
+    @Transactional(readOnly = true)
+    public List<TaskResponseDTO> getAllTasks(Boolean completed, String title) {
+        boolean hasTitle = title != null && !title.isBlank();
+        List<Task> tasks;
+        if (completed != null && hasTitle) {
+            tasks = taskRepository.findByCompletedAndTitleContainingIgnoreCase(completed, title.trim());
+        } else if (completed != null) {
+            tasks = taskRepository.findByCompleted(completed);
+        } else if (hasTitle) {
+            tasks = taskRepository.findByTitleContainingIgnoreCase(title.trim());
+        } else {
+            tasks = taskRepository.findAll();
         }
-        Task task = new Task(title, description);
-        task.setId(counter.incrementAndGet());
-        task.setCreatedAt(LocalDateTime.now());
-        tasks.add(task);
-        return task;
+        return tasks.stream()
+                .map(TaskResponseDTO::fromEntity)
+                .toList();
     }
 
-    public Task markAsCompleted(Long id) {
-        Task task = tasks.stream()
-                .filter(t -> t.getId().equals(id))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Tarea no encontrada con id: " + id));
-        task.setCompleted(true);
-        return task;
+    @Transactional(readOnly = true)
+    public Optional<TaskResponseDTO> getTaskById(Long id) {
+        return taskRepository.findById(id)
+                .map(TaskResponseDTO::fromEntity);
+    }
+
+    @Transactional
+    public TaskResponseDTO createTask(TaskRequestDTO requestDTO) {
+        String normalizedTitle = validateAndNormalizeTitle(requestDTO != null ? requestDTO.title() : null);
+        String normalizedDescription = validateAndNormalizeDescription(requestDTO != null ? requestDTO.description() : null);
+        Task task = new Task(normalizedTitle, normalizedDescription);
+        Task savedTask = taskRepository.save(task);
+        return TaskResponseDTO.fromEntity(savedTask);
+    }
+
+    @Transactional
+    public Optional<TaskResponseDTO> updateTask(Long id, TaskRequestDTO requestDTO) {
+        String normalizedTitle = validateAndNormalizeTitle(requestDTO != null ? requestDTO.title() : null);
+        String normalizedDescription = validateAndNormalizeDescription(requestDTO != null ? requestDTO.description() : null);
+        return taskRepository.findById(id).map(existingTask -> {
+            existingTask.setTitle(normalizedTitle);
+            existingTask.setDescription(normalizedDescription);
+            Task updatedTask = taskRepository.save(existingTask);
+            return TaskResponseDTO.fromEntity(updatedTask);
+        });
+    }
+
+    @Transactional
+    public Optional<TaskResponseDTO> markAsCompleted(Long id) {
+        return taskRepository.findById(id).map(task -> {
+            task.setCompleted(true);
+            Task updated = taskRepository.save(task);
+            return TaskResponseDTO.fromEntity(updated);
+        });
+    }
+
+    @Transactional
+    public boolean deleteTask(Long id) {
+        if (taskRepository.existsById(id)) {
+            taskRepository.deleteById(id);
+            return true;
+        }
+        return false;
+    }
+
+    private String validateAndNormalizeTitle(String title) {
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException("El título de la tarea es obligatorio");
+        }
+        return title.trim();
+    }
+
+    private String validateAndNormalizeDescription(String description) {
+        if (description == null || description.isBlank()) {
+            throw new IllegalArgumentException("La descripción de la tarea es obligatoria");
+        }
+        return description.trim();
     }
 }
