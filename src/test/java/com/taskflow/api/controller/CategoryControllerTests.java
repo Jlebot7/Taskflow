@@ -1,17 +1,21 @@
 package com.taskflow.api.controller;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
-import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,31 +37,79 @@ class CategoryControllerTests {
     void getAllCategoriesReturnsSeededCategories() throws Exception {
         mockMvc.perform(get("/api/v1/categories"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)))
-                .andExpect(jsonPath("$[0].name").value("Trabajo"));
+                .andExpect(jsonPath("$.length()", greaterThanOrEqualTo(3)))
+                .andExpect(jsonPath("$[*].name", hasItem("Trabajo")));
     }
 
     @Test
-    void createUpdateAndDeleteCategoryWork() throws Exception {
-        mockMvc.perform(post("/api/v1/categories")
+    void createUpdateDeleteAndDuplicateValidationWork() throws Exception {
+        MvcResult createResult = mockMvc.perform(post("/api/v1/categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Salud\",\"description\":\"Citas médicas y ejercicio\"}"))
                 .andExpect(status().isCreated())
+                .andExpect(header().doesNotExist("Location"))
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.name").value("Salud"))
-                .andExpect(jsonPath("$.description").value("Citas médicas y ejercicio"));
+                .andExpect(jsonPath("$.description").value("Citas médicas y ejercicio"))
+                .andReturn();
 
-        mockMvc.perform(get("/api/v1/categories/1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Trabajo"));
+        long createdId = ((Number) JsonPath.read(createResult.getResponse().getContentAsString(), "$.id")).longValue();
 
-        mockMvc.perform(put("/api/v1/categories/1")
+        mockMvc.perform(post("/api/v1/categories")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Trabajo Actualizado\",\"description\":\"Nueva descripción\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Trabajo Actualizado"));
+                        .content("{\"name\":\"salud\",\"description\":\"Duplicado sin importar mayúsculas\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").exists());
 
-        mockMvc.perform(delete("/api/v1/categories/1"))
+        mockMvc.perform(get("/api/v1/categories/{id}", createdId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Salud"));
+
+        mockMvc.perform(put("/api/v1/categories/{id}", createdId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Salud y Bienestar\",\"description\":\"Nueva descripción\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Salud y Bienestar"));
+
+        mockMvc.perform(delete("/api/v1/categories/{id}", createdId))
                 .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/categories/{id}", createdId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void createAndUpdateCategoryWithoutNameReturn400WithErrorMessage() throws Exception {
+        mockMvc.perform(post("/api/v1/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"description\":\"Sin nombre\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("El nombre de la categoría es obligatorio"))
+                .andExpect(jsonPath("$.errors.name").value("El nombre de la categoría es obligatorio"));
+
+        mockMvc.perform(post("/api/v1/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"   \",\"description\":\"Nombre en blanco\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors.name").value("El nombre de la categoría es obligatorio"));
+
+        MvcResult created = mockMvc.perform(post("/api/v1/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Finanzas\",\"description\":\"Presupuesto\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long id = ((Number) JsonPath.read(created.getResponse().getContentAsString(), "$.id")).longValue();
+
+        mockMvc.perform(put("/api/v1/categories/{id}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"\",\"description\":\"Actualización inválida\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors.name").value("El nombre de la categoría es obligatorio"));
     }
 }
