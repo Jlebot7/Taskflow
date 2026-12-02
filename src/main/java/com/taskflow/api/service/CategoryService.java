@@ -1,8 +1,13 @@
 package com.taskflow.api.service;
 
+import com.taskflow.api.dto.CategoryRequestDTO;
+import com.taskflow.api.dto.CategoryResponseDTO;
+import com.taskflow.api.exception.DuplicateResourceException;
+import com.taskflow.api.exception.ResourceNotFoundException;
 import com.taskflow.api.model.Category;
 import com.taskflow.api.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -15,41 +20,64 @@ public class CategoryService {
         this.categoryRepository = categoryRepository;
     }
 
-    public List<Category> getAllCategories() {
-        return categoryRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<CategoryResponseDTO> getAllCategories() {
+        return categoryRepository.findAll().stream()
+                .map(CategoryResponseDTO::fromEntity)
+                .toList();
     }
 
-    public Category getCategoryById(Long id) {
-        return categoryRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Categoría no encontrada con id: " + id));
+    @Transactional(readOnly = true)
+    public CategoryResponseDTO getCategoryById(Long id) {
+        Category category = findCategoryEntityById(id);
+        return CategoryResponseDTO.fromEntity(category);
     }
 
-    public Category createCategory(String name, String description) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("El nombre de la categoría es obligatorio");
+    @Transactional
+    public CategoryResponseDTO createCategory(CategoryRequestDTO requestDTO) {
+        String normalizedName = validateAndNormalizeName(requestDTO != null ? requestDTO.name() : null);
+        if (categoryRepository.existsByNameIgnoreCase(normalizedName)) {
+            throw new DuplicateResourceException("Ya existe una categoría con el nombre: " + normalizedName);
         }
-        if (categoryRepository.existsByName(name)) {
-            throw new IllegalArgumentException("Ya existe una categoría con el nombre: " + name);
-        }
-        Category category = new Category(name, description);
-        return categoryRepository.save(category);
+        String normalizedDescription = normalizeDescription(requestDTO.description());
+        Category category = new Category(normalizedName, normalizedDescription);
+        Category savedCategory = categoryRepository.save(category);
+        return CategoryResponseDTO.fromEntity(savedCategory);
     }
 
-    public Category updateCategory(Long id, String name, String description) {
-        Category category = getCategoryById(id);
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("El nombre de la categoría es obligatorio");
+    @Transactional
+    public CategoryResponseDTO updateCategory(Long id, CategoryRequestDTO requestDTO) {
+        Category category = findCategoryEntityById(id);
+        String normalizedName = validateAndNormalizeName(requestDTO != null ? requestDTO.name() : null);
+        if (!category.getName().equalsIgnoreCase(normalizedName)
+                && categoryRepository.existsByNameIgnoreCase(normalizedName)) {
+            throw new DuplicateResourceException("Ya existe una categoría con el nombre: " + normalizedName);
         }
-        if (!category.getName().equals(name) && categoryRepository.existsByName(name)) {
-            throw new IllegalArgumentException("Ya existe una categoría con el nombre: " + name);
-        }
-        category.setName(name);
-        category.setDescription(description);
-        return categoryRepository.save(category);
+        category.setName(normalizedName);
+        category.setDescription(normalizeDescription(requestDTO.description()));
+        Category updatedCategory = categoryRepository.save(category);
+        return CategoryResponseDTO.fromEntity(updatedCategory);
     }
 
+    @Transactional
     public void deleteCategory(Long id) {
-        Category category = getCategoryById(id);
+        Category category = findCategoryEntityById(id);
         categoryRepository.delete(category);
+    }
+
+    private Category findCategoryEntityById(Long id) {
+        return categoryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Categoría no encontrada con id: " + id));
+    }
+
+    private String validateAndNormalizeName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("El nombre de la categoría es obligatorio");
+        }
+        return name.trim();
+    }
+
+    private String normalizeDescription(String description) {
+        return description != null ? description.trim() : null;
     }
 }
