@@ -34,6 +34,23 @@ public class CategoryController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lista de categorías obtenida correctamente"),
             @ApiResponse(
+                    responseCode = "401",
+                    description = "No autorizado (token JWT ausente o inválido)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 401,
+                                      "error": "No Autorizado",
+                                      "message": "Se requiere un token JWT válido para acceder a este recurso.",
+                                      "path": "/api/v1/categories",
+                                      "timestamp": "2026-12-03T18:30:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
                     responseCode = "500",
                     description = "Error interno del servidor",
                     content = @Content(
@@ -72,6 +89,23 @@ public class CategoryController {
                                       "message": "Valor inválido para el parámetro 'id'.",
                                       "path": "/api/v1/categories/abc",
                                       "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autorizado (token JWT ausente o inválido)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 401,
+                                      "error": "No Autorizado",
+                                      "message": "Se requiere un token JWT válido para acceder a este recurso.",
+                                      "path": "/api/v1/categories/1",
+                                      "timestamp": "2026-12-03T18:30:00"
                                     }
                                     """)
                     )
@@ -140,6 +174,23 @@ public class CategoryController {
                     )
             ),
             @ApiResponse(
+                    responseCode = "401",
+                    description = "No autorizado (token JWT ausente o inválido)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 401,
+                                      "error": "No Autorizado",
+                                      "message": "Se requiere un token JWT válido para acceder a este recurso.",
+                                      "path": "/api/v1/categories",
+                                      "timestamp": "2026-12-03T18:30:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
                     responseCode = "409",
                     description = "Ya existe una categoría con el mismo nombre",
                     content = @Content(
@@ -199,6 +250,23 @@ public class CategoryController {
                                       "validationErrors": {
                                         "name": "El nombre de la categoría es obligatorio"
                                       }
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autorizado (token JWT ausente o inválido)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 401,
+                                      "error": "No Autorizado",
+                                      "message": "Se requiere un token JWT válido para acceder a este recurso.",
+                                      "path": "/api/v1/categories/1",
+                                      "timestamp": "2026-12-03T18:30:00"
                                     }
                                     """)
                     )
@@ -279,6 +347,23 @@ public class CategoryController {
                                       "message": "Valor inválido para el parámetro 'id'.",
                                       "path": "/api/v1/categories/abc",
                                       "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autorizado (token JWT ausente o inválido)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 401,
+                                      "error": "No Autorizado",
+                                      "message": "Se requiere un token JWT válido para acceder a este recurso.",
+                                      "path": "/api/v1/categories/1",
+                                      "timestamp": "2026-12-03T18:30:00"
                                     }
                                     """)
                     )
