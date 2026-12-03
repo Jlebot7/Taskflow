@@ -9,6 +9,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.hamcrest.Matchers.hasItem;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -23,7 +24,9 @@ class OpenApiDocumentationTests {
 
     @BeforeEach
     void setUp() {
-        this.mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
+        this.mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .build();
     }
 
     @Test
@@ -32,11 +35,18 @@ class OpenApiDocumentationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("TaskFlow API"))
                 .andExpect(jsonPath("$.info.version").value("v1"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
+                .andExpect(jsonPath("$.tags[*].name", hasItem("Autenticación")))
                 .andExpect(jsonPath("$.tags[*].name", hasItem("Categories")))
                 .andExpect(jsonPath("$.tags[*].name", hasItem("Tasks")))
                 .andExpect(jsonPath("$.tags[*].name", hasItem("Stats")))
                 .andExpect(jsonPath("$.tags[*].name", hasItem("Health")))
+                .andExpect(jsonPath("$.paths['/api/auth/register'].post.summary").value("Registrar usuario"))
+                .andExpect(jsonPath("$.paths['/api/auth/login'].post.summary").value("Iniciar sesión"))
+                .andExpect(jsonPath("$.paths['/api/v1/auth/login'].post.summary").value("Iniciar sesión"))
+                .andExpect(jsonPath("$.paths['/api/auth/login'].post.responses['401'].content['application/json'].schema['$ref']").value("#/components/schemas/ErrorResponseDTO"))
                 .andExpect(jsonPath("$.paths['/api/v1/categories'].get.summary").value("Listar categorías"))
+                .andExpect(jsonPath("$.paths['/api/v1/categories'].get.responses['401'].content['application/json'].schema['$ref']").value("#/components/schemas/ErrorResponseDTO"))
                 .andExpect(jsonPath("$.paths['/api/v1/categories'].post.responses['400'].content['application/json'].schema['$ref']").value("#/components/schemas/ErrorResponseDTO"))
                 .andExpect(jsonPath("$.paths['/api/v1/categories'].post.responses['409'].content['application/json'].schema['$ref']").value("#/components/schemas/ErrorResponseDTO"))
                 .andExpect(jsonPath("$.paths['/api/v1/categories'].post.responses['500'].content['application/json'].schema['$ref']").value("#/components/schemas/ErrorResponseDTO"))
@@ -46,6 +56,9 @@ class OpenApiDocumentationTests {
                 .andExpect(jsonPath("$.paths['/api/v1/stats'].get.summary").value("Obtener estadísticas"))
                 .andExpect(jsonPath("$.paths['/api/v1/stats'].get.responses['500'].content['application/json'].schema['$ref']").value("#/components/schemas/ErrorResponseDTO"))
                 .andExpect(jsonPath("$.paths['/api/v1/health'].get.summary").value("Verificar estado del servicio"))
+                .andExpect(jsonPath("$.components.schemas.RegisterRequestDTO.description").exists())
+                .andExpect(jsonPath("$.components.schemas.LoginRequestDTO.description").exists())
+                .andExpect(jsonPath("$.components.schemas.AuthResponseDTO.description").exists())
                 .andExpect(jsonPath("$.components.schemas.CategoryRequestDTO.description").exists())
                 .andExpect(jsonPath("$.components.schemas.CategoryResponseDTO.description").exists())
                 .andExpect(jsonPath("$.components.schemas.TaskRequestDTO.description").exists())
