@@ -1,8 +1,12 @@
 package com.taskflow.api.controller;
 
+import com.taskflow.api.dto.ErrorResponseDTO;
 import com.taskflow.api.dto.TaskStatsResponse;
 import com.taskflow.api.service.TaskStatsService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,7 +28,24 @@ public class StatsController {
     @GetMapping
     @Operation(summary = "Obtener estadísticas", description = "Calcula y retorna el resumen de tareas totales, completadas, pendientes y entorno activo")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Estadísticas calculadas correctamente")
+            @ApiResponse(responseCode = "200", description = "Estadísticas calculadas correctamente"),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Error interno del servidor",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 500,
+                                      "error": "Error Interno del Servidor",
+                                      "message": "Ocurrió un error inesperado en el sistema. Por favor contacte al administrador.",
+                                      "path": "/api/v1/stats",
+                                      "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            )
     })
     public TaskStatsResponse getStats() {
         return taskStatsService.calculateStats();
