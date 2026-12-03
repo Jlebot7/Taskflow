@@ -87,8 +87,9 @@ class ControllerApplicationTests {
 
 		mockMvc.perform(post("/api/v1/tasks")
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"title\":\"Probar consultas derivadas\",\"description\":\"Filtrar por estado y título\"}"))
-				.andExpect(status().isCreated());
+						.content("{\"title\":\"Probar consultas derivadas\"}"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.title").value("Probar consultas derivadas"));
 
 		mockMvc.perform(get("/api/v1/stats"))
 				.andExpect(status().isOk())
@@ -132,40 +133,45 @@ class ControllerApplicationTests {
 		mockMvc.perform(get("/api/v1/tasks/{id}", firstTaskId))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.error").value("Recurso No Encontrado"))
+				.andExpect(jsonPath("$.path").value("/api/v1/tasks/" + firstTaskId))
 				.andExpect(jsonPath("$.message").exists());
 	}
 
 	@Test
-	void createAndUpdateTaskWithoutTitleOrDescriptionReturn400WithErrorMessage() throws Exception {
+	void createAndUpdateTaskWithInvalidDataReturn400WithErrorResponse() throws Exception {
+		mockMvc.perform(post("/api/v1/tasks")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"title\":\"\",\"description\":\"Título vacío\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.error").value("Error de Validación"))
+				.andExpect(jsonPath("$.message").value("Uno o más campos enviados en la solicitud contienen valores inválidos."))
+				.andExpect(jsonPath("$.path").value("/api/v1/tasks"))
+				.andExpect(jsonPath("$.timestamp").exists())
+				.andExpect(jsonPath("$.validationErrors.title").exists());
+
 		mockMvc.perform(post("/api/v1/tasks")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"description\":\"Sin título\"}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
-				.andExpect(jsonPath("$.message").value("El título de la tarea es obligatorio"))
-				.andExpect(jsonPath("$.errors.title").value("El título de la tarea es obligatorio"));
+				.andExpect(jsonPath("$.validationErrors.title").value("El título de la tarea no puede estar vacío"));
 
 		mockMvc.perform(post("/api/v1/tasks")
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"title\":\"   \",\"description\":\"Título en blanco\"}"))
+						.content("{\"title\":\"ab\",\"description\":\"Título corto\"}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
-				.andExpect(jsonPath("$.errors.title").value("El título de la tarea es obligatorio"));
+				.andExpect(jsonPath("$.validationErrors.title").value("El título debe tener entre 3 y 100 caracteres"));
 
+		String description501 = "a".repeat(501);
 		mockMvc.perform(post("/api/v1/tasks")
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"title\":\"Sin descripción\"}"))
+						.content("{\"title\":\"Título válido\",\"description\":\"" + description501 + "\"}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
-				.andExpect(jsonPath("$.message").value("La descripción de la tarea es obligatoria"))
-				.andExpect(jsonPath("$.errors.description").value("La descripción de la tarea es obligatoria"));
-
-		mockMvc.perform(post("/api/v1/tasks")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"title\":\"Descripción en blanco\",\"description\":\"   \"}"))
-				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.status").value(400))
-				.andExpect(jsonPath("$.errors.description").value("La descripción de la tarea es obligatoria"));
+				.andExpect(jsonPath("$.validationErrors.description").value("La descripción no puede superar los 500 caracteres"));
 
 		MvcResult created = mockMvc.perform(post("/api/v1/tasks")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -179,35 +185,36 @@ class ControllerApplicationTests {
 						.content("{\"title\":\"\",\"description\":\"Actualización inválida\"}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
-				.andExpect(jsonPath("$.errors.title").value("El título de la tarea es obligatorio"));
-
-		mockMvc.perform(put("/api/v1/tasks/{id}", id)
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"title\":\"Título válido\",\"description\":\"\"}"))
-				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.status").value(400))
-				.andExpect(jsonPath("$.errors.description").value("La descripción de la tarea es obligatoria"));
+				.andExpect(jsonPath("$.path").value("/api/v1/tasks/" + id))
+				.andExpect(jsonPath("$.validationErrors.title").exists());
 	}
 
 	@Test
-	void taskNotFoundReturns404WithErrorMessage() throws Exception {
+	void taskNotFoundReturns404WithErrorResponse() throws Exception {
 		mockMvc.perform(get("/api/v1/tasks/999999"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.status").value(404))
-				.andExpect(jsonPath("$.message").value("Tarea no encontrada con id: 999999"));
+				.andExpect(jsonPath("$.error").value("Recurso No Encontrado"))
+				.andExpect(jsonPath("$.message").value("Tarea no encontrada con id: 999999"))
+				.andExpect(jsonPath("$.path").value("/api/v1/tasks/999999"))
+				.andExpect(jsonPath("$.timestamp").exists())
+				.andExpect(jsonPath("$.validationErrors").doesNotExist());
 
 		mockMvc.perform(put("/api/v1/tasks/999999")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"title\":\"Inexistente\",\"description\":\"Desc\"}"))
 				.andExpect(status().isNotFound())
-				.andExpect(jsonPath("$.status").value(404));
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.path").value("/api/v1/tasks/999999"));
 
 		mockMvc.perform(patch("/api/v1/tasks/999999/complete"))
 				.andExpect(status().isNotFound())
-				.andExpect(jsonPath("$.status").value(404));
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.path").value("/api/v1/tasks/999999/complete"));
 
 		mockMvc.perform(delete("/api/v1/tasks/999999"))
 				.andExpect(status().isNotFound())
-				.andExpect(jsonPath("$.status").value(404));
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.path").value("/api/v1/tasks/999999"));
 	}
 }
