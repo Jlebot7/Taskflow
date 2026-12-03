@@ -31,3 +31,7 @@ taskflow:
   max-tasks: 100
   stats:
     enabled: true
+  security:
+    jwt:
+      secret: ${JWT_SECRET:ClaveSecretaSuperSeguraParaTaskFlowApi2026!}
+      expiration-ms: ${JWT_EXPIRATION_MS:28800000} # 8 horas
