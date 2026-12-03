@@ -2,8 +2,12 @@ package com.taskflow.api.controller;
 
 import com.taskflow.api.dto.CategoryRequestDTO;
 import com.taskflow.api.dto.CategoryResponseDTO;
+import com.taskflow.api.dto.ErrorResponseDTO;
 import com.taskflow.api.service.CategoryService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,7 +32,24 @@ public class CategoryController {
     @GetMapping
     @Operation(summary = "Listar categorías", description = "Obtiene el listado completo de categorías registradas")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Lista de categorías obtenida correctamente")
+            @ApiResponse(responseCode = "200", description = "Lista de categorías obtenida correctamente"),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Error interno del servidor",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 500,
+                                      "error": "Error Interno del Servidor",
+                                      "message": "Ocurrió un error inesperado en el sistema. Por favor contacte al administrador.",
+                                      "path": "/api/v1/categories",
+                                      "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            )
     })
     public ResponseEntity<List<CategoryResponseDTO>> getAllCategories() {
         return ResponseEntity.ok(categoryService.getAllCategories());
@@ -38,8 +59,57 @@ public class CategoryController {
     @Operation(summary = "Obtener categoría por ID", description = "Busca y retorna una categoría específica según su identificador")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Categoría encontrada"),
-            @ApiResponse(responseCode = "400", description = "Identificador inválido"),
-            @ApiResponse(responseCode = "404", description = "Categoría no encontrada")
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Identificador inválido",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 400,
+                                      "error": "Parámetro Inválido",
+                                      "message": "Valor inválido para el parámetro 'id'.",
+                                      "path": "/api/v1/categories/abc",
+                                      "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Categoría no encontrada",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 404,
+                                      "error": "Recurso No Encontrado",
+                                      "message": "Categoría no encontrada con id: 99",
+                                      "path": "/api/v1/categories/99",
+                                      "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Error interno del servidor",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 500,
+                                      "error": "Error Interno del Servidor",
+                                      "message": "Ocurrió un error inesperado en el sistema. Por favor contacte al administrador.",
+                                      "path": "/api/v1/categories/99",
+                                      "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            )
     })
     public ResponseEntity<CategoryResponseDTO> getCategoryById(@PathVariable Long id) {
         return ResponseEntity.ok(categoryService.getCategoryById(id));
@@ -49,8 +119,60 @@ public class CategoryController {
     @Operation(summary = "Crear categoría", description = "Registra una nueva categoría validando que su nombre sea único")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Categoría creada correctamente"),
-            @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
-            @ApiResponse(responseCode = "409", description = "Ya existe una categoría con el mismo nombre")
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Datos de entrada inválidos",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 400,
+                                      "error": "Error de Validación",
+                                      "message": "Uno o más campos enviados en la solicitud contienen valores inválidos.",
+                                      "path": "/api/v1/categories",
+                                      "timestamp": "2026-12-02T19:45:00",
+                                      "validationErrors": {
+                                        "name": "El nombre de la categoría es obligatorio"
+                                      }
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "Ya existe una categoría con el mismo nombre",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 409,
+                                      "error": "Conflicto de Recurso",
+                                      "message": "Ya existe una categoría con el nombre: Trabajo",
+                                      "path": "/api/v1/categories",
+                                      "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Error interno del servidor",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 500,
+                                      "error": "Error Interno del Servidor",
+                                      "message": "Ocurrió un error inesperado en el sistema. Por favor contacte al administrador.",
+                                      "path": "/api/v1/categories",
+                                      "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            )
     })
     public ResponseEntity<CategoryResponseDTO> createCategory(@Valid @RequestBody CategoryRequestDTO requestDTO) {
         CategoryResponseDTO createdCategory = categoryService.createCategory(requestDTO);
@@ -61,9 +183,77 @@ public class CategoryController {
     @Operation(summary = "Actualizar categoría", description = "Actualiza el nombre y la descripción de una categoría existente")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Categoría actualizada correctamente"),
-            @ApiResponse(responseCode = "400", description = "Datos de entrada o identificador inválidos"),
-            @ApiResponse(responseCode = "404", description = "Categoría no encontrada"),
-            @ApiResponse(responseCode = "409", description = "Ya existe otra categoría con el mismo nombre")
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Datos de entrada o identificador inválidos",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 400,
+                                      "error": "Error de Validación",
+                                      "message": "Uno o más campos enviados en la solicitud contienen valores inválidos.",
+                                      "path": "/api/v1/categories/1",
+                                      "timestamp": "2026-12-02T19:45:00",
+                                      "validationErrors": {
+                                        "name": "El nombre de la categoría es obligatorio"
+                                      }
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Categoría no encontrada",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 404,
+                                      "error": "Recurso No Encontrado",
+                                      "message": "Categoría no encontrada con id: 99",
+                                      "path": "/api/v1/categories/99",
+                                      "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "Ya existe otra categoría con el mismo nombre",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 409,
+                                      "error": "Conflicto de Recurso",
+                                      "message": "Ya existe una categoría con el nombre: Trabajo",
+                                      "path": "/api/v1/categories/1",
+                                      "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Error interno del servidor",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 500,
+                                      "error": "Error Interno del Servidor",
+                                      "message": "Ocurrió un error inesperado en el sistema. Por favor contacte al administrador.",
+                                      "path": "/api/v1/categories/1",
+                                      "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            )
     })
     public ResponseEntity<CategoryResponseDTO> updateCategory(
             @PathVariable Long id,
@@ -76,8 +266,57 @@ public class CategoryController {
     @Operation(summary = "Eliminar categoría", description = "Elimina una categoría existente por su identificador")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Categoría eliminada correctamente"),
-            @ApiResponse(responseCode = "400", description = "Identificador inválido"),
-            @ApiResponse(responseCode = "404", description = "Categoría no encontrada")
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Identificador inválido",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 400,
+                                      "error": "Parámetro Inválido",
+                                      "message": "Valor inválido para el parámetro 'id'.",
+                                      "path": "/api/v1/categories/abc",
+                                      "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Categoría no encontrada",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 404,
+                                      "error": "Recurso No Encontrado",
+                                      "message": "Categoría no encontrada con id: 99",
+                                      "path": "/api/v1/categories/99",
+                                      "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Error interno del servidor",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 500,
+                                      "error": "Error Interno del Servidor",
+                                      "message": "Ocurrió un error inesperado en el sistema. Por favor contacte al administrador.",
+                                      "path": "/api/v1/categories/99",
+                                      "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            )
     })
     public ResponseEntity<Void> deleteCategory(@PathVariable Long id) {
         categoryService.deleteCategory(id);
