@@ -48,16 +48,24 @@ class TaskServiceTest {
     void createTaskRejectsBlankTitle() {
         assertThatThrownBy(() -> taskService.createTask(new TaskRequestDTO("   ", "Descripción")))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("El título de la tarea es obligatorio");
+                .hasMessage("El título de la tarea no puede estar vacío");
         verifyNoInteractions(taskRepository);
     }
 
     @Test
-    void createTaskRejectsBlankDescription() {
-        assertThatThrownBy(() -> taskService.createTask(new TaskRequestDTO("Título válido", "   ")))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("La descripción de la tarea es obligatoria");
-        verifyNoInteractions(taskRepository);
+    void createTaskAllowsNullDescription() {
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> {
+            Task saved = invocation.getArgument(0);
+            saved.setId(2L);
+            return saved;
+        });
+
+        TaskResponseDTO result = taskService.createTask(new TaskRequestDTO("Título válido", null));
+
+        assertThat(result.id()).isEqualTo(2L);
+        assertThat(result.title()).isEqualTo("Título válido");
+        assertThat(result.description()).isNull();
+        verify(taskRepository).save(any(Task.class));
     }
 
     @Test
@@ -79,11 +87,18 @@ class TaskServiceTest {
     }
 
     @Test
-    void updateTaskRejectsBlankDescription() {
-        assertThatThrownBy(() -> taskService.updateTask(1L, new TaskRequestDTO("Título válido", null)))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("La descripción de la tarea es obligatoria");
-        verifyNoInteractions(taskRepository);
+    void updateTaskAllowsNullDescription() {
+        Task existing = new Task("Título anterior", "Descripción anterior");
+        existing.setId(1L);
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Optional<TaskResponseDTO> result = taskService.updateTask(1L, new TaskRequestDTO("Título válido", null));
+
+        assertThat(result).isPresent();
+        assertThat(result.get().title()).isEqualTo("Título válido");
+        assertThat(result.get().description()).isNull();
+        verify(taskRepository).save(existing);
     }
 
     @Test
