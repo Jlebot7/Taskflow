@@ -52,6 +52,23 @@ public class TaskController {
                     )
             ),
             @ApiResponse(
+                    responseCode = "401",
+                    description = "No autorizado (token JWT ausente o inválido)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 401,
+                                      "error": "No Autorizado",
+                                      "message": "Se requiere un token JWT válido para acceder a este recurso.",
+                                      "path": "/api/v1/tasks",
+                                      "timestamp": "2026-12-03T18:30:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
                     responseCode = "500",
                     description = "Error interno del servidor",
                     content = @Content(
@@ -95,6 +112,23 @@ public class TaskController {
                                       "message": "Valor inválido para el parámetro 'id'.",
                                       "path": "/api/v1/tasks/abc",
                                       "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autorizado (token JWT ausente o inválido)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 401,
+                                      "error": "No Autorizado",
+                                      "message": "Se requiere un token JWT válido para acceder a este recurso.",
+                                      "path": "/api/v1/tasks/1",
+                                      "timestamp": "2026-12-03T18:30:00"
                                     }
                                     """)
                     )
@@ -165,6 +199,23 @@ public class TaskController {
                     )
             ),
             @ApiResponse(
+                    responseCode = "401",
+                    description = "No autorizado (token JWT ausente o inválido)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 401,
+                                      "error": "No Autorizado",
+                                      "message": "Se requiere un token JWT válido para acceder a este recurso.",
+                                      "path": "/api/v1/tasks",
+                                      "timestamp": "2026-12-03T18:30:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
                     responseCode = "500",
                     description = "Error interno del servidor",
                     content = @Content(
@@ -207,6 +258,23 @@ public class TaskController {
                                       "validationErrors": {
                                         "title": "El título debe tener entre 3 y 100 caracteres"
                                       }
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autorizado (token JWT ausente o inválido)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 401,
+                                      "error": "No Autorizado",
+                                      "message": "Se requiere un token JWT válido para acceder a este recurso.",
+                                      "path": "/api/v1/tasks/1",
+                                      "timestamp": "2026-12-03T18:30:00"
                                     }
                                     """)
                     )
@@ -277,6 +345,23 @@ public class TaskController {
                     )
             ),
             @ApiResponse(
+                    responseCode = "401",
+                    description = "No autorizado (token JWT ausente o inválido)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 401,
+                                      "error": "No Autorizado",
+                                      "message": "Se requiere un token JWT válido para acceder a este recurso.",
+                                      "path": "/api/v1/tasks/1/complete",
+                                      "timestamp": "2026-12-03T18:30:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
                     responseCode = "404",
                     description = "Tarea no encontrada",
                     content = @Content(
@@ -334,6 +419,23 @@ public class TaskController {
                                       "message": "Valor inválido para el parámetro 'id'.",
                                       "path": "/api/v1/tasks/abc",
                                       "timestamp": "2026-12-02T19:45:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "No autorizado (token JWT ausente o inválido)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 401,
+                                      "error": "No Autorizado",
+                                      "message": "Se requiere un token JWT válido para acceder a este recurso.",
+                                      "path": "/api/v1/tasks/1",
+                                      "timestamp": "2026-12-03T18:30:00"
                                     }
                                     """)
                     )
