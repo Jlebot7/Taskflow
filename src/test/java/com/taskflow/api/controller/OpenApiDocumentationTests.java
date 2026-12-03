@@ -37,15 +37,22 @@ class OpenApiDocumentationTests {
                 .andExpect(jsonPath("$.tags[*].name", hasItem("Stats")))
                 .andExpect(jsonPath("$.tags[*].name", hasItem("Health")))
                 .andExpect(jsonPath("$.paths['/api/v1/categories'].get.summary").value("Listar categorías"))
-                .andExpect(jsonPath("$.paths['/api/v1/categories'].post.responses['409']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/categories'].post.responses['400'].content['application/json'].schema['$ref']").value("#/components/schemas/ErrorResponseDTO"))
+                .andExpect(jsonPath("$.paths['/api/v1/categories'].post.responses['409'].content['application/json'].schema['$ref']").value("#/components/schemas/ErrorResponseDTO"))
+                .andExpect(jsonPath("$.paths['/api/v1/categories'].post.responses['500'].content['application/json'].schema['$ref']").value("#/components/schemas/ErrorResponseDTO"))
                 .andExpect(jsonPath("$.paths['/api/v1/tasks'].get.summary").value("Listar tareas"))
+                .andExpect(jsonPath("$.paths['/api/v1/tasks'].post.responses['400'].content['application/json'].schema['$ref']").value("#/components/schemas/ErrorResponseDTO"))
+                .andExpect(jsonPath("$.paths['/api/v1/tasks/{id}'].get.responses['404'].content['application/json'].schema['$ref']").value("#/components/schemas/ErrorResponseDTO"))
                 .andExpect(jsonPath("$.paths['/api/v1/stats'].get.summary").value("Obtener estadísticas"))
+                .andExpect(jsonPath("$.paths['/api/v1/stats'].get.responses['500'].content['application/json'].schema['$ref']").value("#/components/schemas/ErrorResponseDTO"))
                 .andExpect(jsonPath("$.paths['/api/v1/health'].get.summary").value("Verificar estado del servicio"))
                 .andExpect(jsonPath("$.components.schemas.CategoryRequestDTO.description").exists())
                 .andExpect(jsonPath("$.components.schemas.CategoryResponseDTO.description").exists())
                 .andExpect(jsonPath("$.components.schemas.TaskRequestDTO.description").exists())
                 .andExpect(jsonPath("$.components.schemas.TaskResponseDTO.description").exists())
-                .andExpect(jsonPath("$.components.schemas.TaskStatsResponse.description").exists());
+                .andExpect(jsonPath("$.components.schemas.TaskStatsResponse.description").exists())
+                .andExpect(jsonPath("$.components.schemas.ErrorResponseDTO.description").exists())
+                .andExpect(jsonPath("$.components.schemas.ErrorResponseDTO.properties.validationErrors").exists());
     }
 
     @Test
