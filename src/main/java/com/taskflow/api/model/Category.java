@@ -19,7 +19,7 @@ public class Category {
     @Column(nullable = false, unique = true, length = 50)
     private String name;
 
-    @Column(length = 100)
+    @Column(length = 255)
     private String description;
 
     public Category(String name, String description) {
