@@ -30,6 +30,23 @@ public class StatsController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Estadísticas calculadas correctamente"),
             @ApiResponse(
+                    responseCode = "401",
+                    description = "No autorizado (token JWT ausente o inválido)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 401,
+                                      "error": "No Autorizado",
+                                      "message": "Se requiere un token JWT válido para acceder a este recurso.",
+                                      "path": "/api/v1/stats",
+                                      "timestamp": "2026-12-03T18:30:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
                     responseCode = "500",
                     description = "Error interno del servidor",
                     content = @Content(
