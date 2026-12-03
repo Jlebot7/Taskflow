@@ -46,7 +46,7 @@ public class TaskService {
     @Transactional
     public TaskResponseDTO createTask(TaskRequestDTO requestDTO) {
         String normalizedTitle = validateAndNormalizeTitle(requestDTO != null ? requestDTO.title() : null);
-        String normalizedDescription = validateAndNormalizeDescription(requestDTO != null ? requestDTO.description() : null);
+        String normalizedDescription = normalizeDescription(requestDTO != null ? requestDTO.description() : null);
         Task task = new Task(normalizedTitle, normalizedDescription);
         Task savedTask = taskRepository.save(task);
         return TaskResponseDTO.fromEntity(savedTask);
@@ -55,7 +55,7 @@ public class TaskService {
     @Transactional
     public Optional<TaskResponseDTO> updateTask(Long id, TaskRequestDTO requestDTO) {
         String normalizedTitle = validateAndNormalizeTitle(requestDTO != null ? requestDTO.title() : null);
-        String normalizedDescription = validateAndNormalizeDescription(requestDTO != null ? requestDTO.description() : null);
+        String normalizedDescription = normalizeDescription(requestDTO != null ? requestDTO.description() : null);
         return taskRepository.findById(id).map(existingTask -> {
             existingTask.setTitle(normalizedTitle);
             existingTask.setDescription(normalizedDescription);
@@ -84,15 +84,12 @@ public class TaskService {
 
     private String validateAndNormalizeTitle(String title) {
         if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("El título de la tarea es obligatorio");
+            throw new IllegalArgumentException("El título de la tarea no puede estar vacío");
         }
         return title.trim();
     }
 
-    private String validateAndNormalizeDescription(String description) {
-        if (description == null || description.isBlank()) {
-            throw new IllegalArgumentException("La descripción de la tarea es obligatoria");
-        }
-        return description.trim();
+    private String normalizeDescription(String description) {
+        return description != null ? description.trim() : null;
     }
 }
