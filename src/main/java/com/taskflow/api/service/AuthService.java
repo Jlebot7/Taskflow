@@ -46,6 +46,7 @@ public class AuthService {
         String normalizedName = requestDTO.name().trim();
         String normalizedEmail = requestDTO.email().trim().toLowerCase(Locale.ROOT);
         String normalizedUsername = requestDTO.username().trim();
+        String resolvedRole = User.normalizeRole(requestDTO.role());
 
         if (userRepository.existsByUsernameIgnoreCase(normalizedUsername)) {
             throw new DuplicateResourceException("Ya existe un usuario registrado con el username: " + normalizedUsername);
@@ -58,7 +59,8 @@ public class AuthService {
                 normalizedName,
                 normalizedEmail,
                 normalizedUsername,
-                passwordEncoder.encode(requestDTO.password())
+                passwordEncoder.encode(requestDTO.password()),
+                resolvedRole
         );
         User savedUser = userRepository.save(user);
 
@@ -87,9 +89,10 @@ public class AuthService {
         User user = userRepository.findByUsernameIgnoreCase(normalizedUsername)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado: " + normalizedUsername));
 
+        String resolvedRole = User.normalizeRole(user.getRole());
         UserDetails userDetails = (UserDetails) authentication.getPrincipal();
         String token = jwtProvider.generateToken(
-                Map.of("role", user.getRole(), "email", user.getEmail()),
+                Map.of("role", resolvedRole, "email", user.getEmail()),
                 userDetails
         );
 
@@ -97,12 +100,14 @@ public class AuthService {
     }
 
     private AuthResponseDTO buildAuthResponse(String token, User user) {
+        String resolvedRole = User.normalizeRole(user.getRole());
         return new AuthResponseDTO(
                 token,
                 "Bearer",
                 user.getUsername(),
                 user.getName(),
                 user.getEmail(),
+                resolvedRole,
                 jwtProvider.getExpirationMs()
         );
     }
