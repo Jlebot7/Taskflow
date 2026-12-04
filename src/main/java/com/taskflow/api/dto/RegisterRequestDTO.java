@@ -3,6 +3,7 @@ package com.taskflow.api.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 @Schema(description = "Datos requeridos para el registro de un nuevo usuario")
@@ -26,6 +27,22 @@ public record RegisterRequestDTO(
         @NotBlank(message = "La contraseña es obligatoria")
         @Size(min = 6, max = 100, message = "La contraseña debe tener entre 6 y 100 caracteres")
         @Schema(description = "Contraseña del usuario", example = "Secreto123", minLength = 6, maxLength = 100, requiredMode = Schema.RequiredMode.REQUIRED)
-        String password
+        String password,
+
+        @Pattern(
+                regexp = "^\\s*(?i)(ADMIN|USER|DEV)\\s*$",
+                message = "El rol debe ser ADMIN, USER o DEV"
+        )
+        @Schema(
+                description = "Rol asignado al usuario (ADMIN, USER o DEV). Si se omite, se asigna USER por defecto",
+                example = "DEV",
+                allowableValues = {"ADMIN", "USER", "DEV"},
+                defaultValue = "USER",
+                requiredMode = Schema.RequiredMode.NOT_REQUIRED
+        )
+        String role
 ) {
+    public RegisterRequestDTO(String name, String email, String username, String password) {
+        this(name, email, username, password, null);
+    }
 }
