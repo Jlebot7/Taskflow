@@ -20,7 +20,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/categories")
-@Tag(name = "Categories", description = "Gestión de categorías de tareas")
+@Tag(name = "Categories", description = "Gestión de categorías de tareas (lectura: USER, DEV, ADMIN; escritura: ADMIN)")
 public class CategoryController {
 
     private final CategoryService categoryService;
@@ -30,7 +30,10 @@ public class CategoryController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar categorías", description = "Obtiene el listado completo de categorías registradas")
+    @Operation(
+            summary = "Listar categorías",
+            description = "Obtiene el listado completo de categorías registradas. Roles permitidos: USER, DEV, ADMIN."
+    )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lista de categorías obtenida correctamente"),
             @ApiResponse(
@@ -73,7 +76,10 @@ public class CategoryController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Obtener categoría por ID", description = "Busca y retorna una categoría específica según su identificador")
+    @Operation(
+            summary = "Obtener categoría por ID",
+            description = "Busca y retorna una categoría específica según su identificador. Roles permitidos: USER, DEV, ADMIN."
+    )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Categoría encontrada"),
             @ApiResponse(
@@ -150,7 +156,10 @@ public class CategoryController {
     }
 
     @PostMapping
-    @Operation(summary = "Crear categoría", description = "Registra una nueva categoría validando que su nombre sea único")
+    @Operation(
+            summary = "Crear categoría",
+            description = "Registra una nueva categoría validando que su nombre sea único. Rol permitido: exclusivamente ADMIN."
+    )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Categoría creada correctamente"),
             @ApiResponse(
@@ -186,6 +195,23 @@ public class CategoryController {
                                       "message": "Se requiere un token JWT válido para acceder a este recurso.",
                                       "path": "/api/v1/categories",
                                       "timestamp": "2026-12-03T18:30:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Acceso denegado (requiere rol ADMIN)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 403,
+                                      "error": "Acceso Denegado",
+                                      "message": "No tienes permisos suficientes para acceder a este recurso.",
+                                      "path": "/api/v1/categories",
+                                      "timestamp": "2026-12-03T19:58:00"
                                     }
                                     """)
                     )
@@ -231,7 +257,10 @@ public class CategoryController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Actualizar categoría", description = "Actualiza el nombre y la descripción de una categoría existente")
+    @Operation(
+            summary = "Actualizar categoría",
+            description = "Actualiza el nombre y la descripción de una categoría existente. Rol permitido: exclusivamente ADMIN."
+    )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Categoría actualizada correctamente"),
             @ApiResponse(
@@ -267,6 +296,23 @@ public class CategoryController {
                                       "message": "Se requiere un token JWT válido para acceder a este recurso.",
                                       "path": "/api/v1/categories/1",
                                       "timestamp": "2026-12-03T18:30:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Acceso denegado (requiere rol ADMIN)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 403,
+                                      "error": "Acceso Denegado",
+                                      "message": "No tienes permisos suficientes para acceder a este recurso.",
+                                      "path": "/api/v1/categories/1",
+                                      "timestamp": "2026-12-03T19:58:00"
                                     }
                                     """)
                     )
@@ -331,7 +377,10 @@ public class CategoryController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Eliminar categoría", description = "Elimina una categoría existente por su identificador")
+    @Operation(
+            summary = "Eliminar categoría",
+            description = "Elimina una categoría existente por su identificador. Rol permitido: exclusivamente ADMIN."
+    )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Categoría eliminada correctamente"),
             @ApiResponse(
@@ -364,6 +413,23 @@ public class CategoryController {
                                       "message": "Se requiere un token JWT válido para acceder a este recurso.",
                                       "path": "/api/v1/categories/1",
                                       "timestamp": "2026-12-03T18:30:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Acceso denegado (requiere rol ADMIN)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 403,
+                                      "error": "Acceso Denegado",
+                                      "message": "No tienes permisos suficientes para acceder a este recurso.",
+                                      "path": "/api/v1/categories/1",
+                                      "timestamp": "2026-12-03T19:58:00"
                                     }
                                     """)
                     )
