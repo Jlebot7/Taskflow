@@ -9,6 +9,7 @@ import com.taskflow.api.repository.UserRepository;
 import com.taskflow.api.security.JwtProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -47,7 +48,7 @@ class AuthServiceTest {
     private AuthService authService;
 
     @Test
-    void registerSavesUserAndReturnsJwtResponse() {
+    void registerSavesUserWithDefaultUserRoleAndReturnsJwtResponse() {
         when(userRepository.existsByUsernameIgnoreCase("juanperez")).thenReturn(false);
         when(userRepository.existsByEmailIgnoreCase("juan@example.com")).thenReturn(false);
         when(passwordEncoder.encode("Secret123")).thenReturn("$2a$encoded");
@@ -71,8 +72,40 @@ class AuthServiceTest {
         assertThat(response.username()).isEqualTo("juanperez");
         assertThat(response.name()).isEqualTo("Juan Pérez");
         assertThat(response.email()).isEqualTo("juan@example.com");
+        assertThat(response.role()).isEqualTo("USER");
         assertThat(response.expiresIn()).isEqualTo(28800000L);
         verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    void registerNormalizesExplicitDevRoleAndPropagatesToUserAndToken() {
+        when(userRepository.existsByUsernameIgnoreCase("devuser")).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("dev@example.com")).thenReturn(false);
+        when(passwordEncoder.encode("Secret123")).thenReturn("$2a$encoded");
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User saved = invocation.getArgument(0);
+            saved.setId(2L);
+            return saved;
+        });
+        when(jwtProvider.generateToken(anyMap(), any(UserDetails.class))).thenReturn("jwt-dev-789");
+        when(jwtProvider.getExpirationMs()).thenReturn(28800000L);
+
+        AuthResponseDTO response = authService.register(new RegisterRequestDTO(
+                "Carlos Dev",
+                "dev@example.com",
+                "devuser",
+                "Secret123",
+                " dev "
+        ));
+
+        ArgumentCaptor<UserDetails> userDetailsCaptor = ArgumentCaptor.forClass(UserDetails.class);
+        verify(jwtProvider).generateToken(argThat(map -> "DEV".equals(map.get("role"))), userDetailsCaptor.capture());
+
+        assertThat(userDetailsCaptor.getValue().getAuthorities())
+                .extracting("authority")
+                .containsExactly("ROLE_DEV");
+        assertThat(response.role()).isEqualTo("DEV");
+        assertThat(response.token()).isEqualTo("jwt-dev-789");
     }
 
     @Test
@@ -90,13 +123,13 @@ class AuthServiceTest {
     }
 
     @Test
-    void loginAuthenticatesAndReturnsJwtResponse() {
-        User existing = new User("Juan Pérez", "juan@example.com", "juanperez", "$2a$encoded");
+    void loginAuthenticatesAndReturnsJwtResponseWithRole() {
+        User existing = new User("Juan Pérez", "juan@example.com", "juanperez", "$2a$encoded", "ADMIN");
         existing.setId(1L);
         UserDetails principal = new org.springframework.security.core.userdetails.User(
                 "juanperez",
                 "$2a$encoded",
-                List.of(new SimpleGrantedAuthority("ROLE_USER"))
+                List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))
         );
         Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
 
@@ -110,6 +143,7 @@ class AuthServiceTest {
         assertThat(response.token()).isEqualTo("jwt-login-456");
         assertThat(response.tokenType()).isEqualTo("Bearer");
         assertThat(response.username()).isEqualTo("juanperez");
+        assertThat(response.role()).isEqualTo("ADMIN");
         verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
     }
 }
