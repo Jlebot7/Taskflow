@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/stats")
-@Tag(name = "Stats", description = "Estadísticas generales de las tareas")
+@Tag(name = "Stats", description = "Estadísticas generales de las tareas (roles: DEV, ADMIN)")
 public class StatsController {
 
     private final TaskStatsService taskStatsService;
@@ -26,7 +26,10 @@ public class StatsController {
     }
 
     @GetMapping
-    @Operation(summary = "Obtener estadísticas", description = "Calcula y retorna el resumen de tareas totales, completadas, pendientes y entorno activo")
+    @Operation(
+            summary = "Obtener estadísticas",
+            description = "Calcula y retorna el resumen de tareas totales, completadas, pendientes y entorno activo. Roles permitidos: DEV, ADMIN (USER no autorizado)."
+    )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Estadísticas calculadas correctamente"),
             @ApiResponse(
@@ -42,6 +45,23 @@ public class StatsController {
                                       "message": "Se requiere un token JWT válido para acceder a este recurso.",
                                       "path": "/api/v1/stats",
                                       "timestamp": "2026-12-03T18:30:00"
+                                    }
+                                    """)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Acceso denegado (requiere rol DEV o ADMIN)",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponseDTO.class),
+                            examples = @ExampleObject(value = """
+                                    {
+                                      "status": 403,
+                                      "error": "Acceso Denegado",
+                                      "message": "No tienes permisos suficientes para acceder a este recurso.",
+                                      "path": "/api/v1/stats",
+                                      "timestamp": "2026-12-03T19:58:00"
                                     }
                                     """)
                     )
