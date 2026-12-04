@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @Transactional
-@WithMockUser(username = "tester", roles = "USER")
+@WithMockUser(username = "tester", roles = "ADMIN")
 class ControllerApplicationTests {
 
 	@Autowired
