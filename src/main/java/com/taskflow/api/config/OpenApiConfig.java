@@ -18,13 +18,18 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("TaskFlow API")
                         .version("v1")
-                        .description("API REST para la gestión de tareas, categorías, estadísticas y autenticación JWT."))
+                        .description("API REST para la gestión de tareas, categorías, estadísticas y autenticación JWT. "
+                                + "El token JWT integra el rol en el campo subject (username:ROL). "
+                                + "Matriz de permisos: USER (ver tarea por ID, crear, actualizar y completar tareas; consultar categorías), "
+                                + "DEV (listar y gestionar tareas excepto eliminar, consultar categorías y ver estadísticas) y "
+                                + "ADMIN (acceso total incluyendo eliminar tareas y crear/actualizar/eliminar categorías)."))
                 .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
                 .components(new Components()
                         .addSecuritySchemes(securitySchemeName, new SecurityScheme()
                                 .name(securitySchemeName)
                                 .type(SecurityScheme.Type.HTTP)
                                 .scheme("bearer")
-                                .bearerFormat("JWT")));
+                                .bearerFormat("JWT")
+                                .description("Autenticación mediante Token JWT Bearer. El campo subject (sub) del token incluye usuario y rol en formato username:ROL (ADMIN, USER o DEV).")));
     }
 }
