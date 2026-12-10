@@ -5,10 +5,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.cors.CorsConfiguration;
 
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -36,7 +41,7 @@ class CorsConfigTests {
 
     @Test
     void loadsAllowedOriginsFromYamlConfiguration() {
-        org.assertj.core.api.Assertions.assertThat(securityConfig.getAllowedOrigins())
+        assertThat(securityConfig.getAllowedOrigins())
                 .containsExactly("http://localhost:3000", "http://localhost:5173");
     }
 
@@ -81,5 +86,23 @@ class CorsConfigTests {
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "Authorization, Content-Type"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
+    }
+
+    @Test
+    void wildcardOriginPatternsMatchRenderSubdomainsAndRejectOthers() {
+        SecurityConfig prodCorsConfig = new SecurityConfig(null, null, null);
+        prodCorsConfig.setAllowedOrigins(List.of("https://*.onrender.com", "https://*.render.com", "http://localhost:3000"));
+
+        CorsConfiguration configuration = prodCorsConfig.corsConfigurationSource()
+                .getCorsConfiguration(new MockHttpServletRequest("GET", "/api/v1/health"));
+
+        assertThat(configuration).isNotNull();
+        assertThat(configuration.checkOrigin("https://taskflow-api-prod.onrender.com"))
+                .isEqualTo("https://taskflow-api-prod.onrender.com");
+        assertThat(configuration.checkOrigin("https://taskflow-api-prod.render.com"))
+                .isEqualTo("https://taskflow-api-prod.render.com");
+        assertThat(configuration.checkOrigin("http://localhost:3000"))
+                .isEqualTo("http://localhost:3000");
+        assertThat(configuration.checkOrigin("https://malicious-site.com")).isNull();
     }
 }
